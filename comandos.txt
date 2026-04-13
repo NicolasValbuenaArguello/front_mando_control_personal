@@ -1,0 +1,50 @@
+ng serve -o 
+ng g c 
+ng generate component components/menu
+ng generate component components/login
+ng generate component components/nosotros
+ng generate component components/sidebars
+
+ng generate component layouts/private-layout
+
+ng generate component components/plataformas/listado-plataformas
+ng generate component components/plataformas/editar-plataforma --standalone
+ng generate component components/plataformas/editar-usuario --standalone
+
+ng generate component components/Personal/excel-upload --standalone
+ng generate component components/Personal/dashboard-personal --standalone
+
+ng g component components/usuarios/crear-usuario --standalone
+ng g component components/usuarios/usuarios --standalone
+ng generate component components/usuarios/editar-usuario --standalone
+
+
+contraseña base de datos: ProyectoMaesrotroCOMAT
+puerto: 5432
+
+ng generate service services/layout
+ng generate service services/auth
+ng generate service services/SessionService
+ng generate service services/permiso
+ng generate service services/usuarios
+ng generate service services/crear-usuario
+
+
+ng generate guard guards/auth
+ng generate interceptor interceptors/token
+
+
+
+base de datos 
+USUARIOS ──< USUARIO_ROL >── ROLES ──< ROL_PERMISO >── PERMISOS
+   │
+   ├── USUARIO_DOCUMENTOS ──> MINIO
+   │
+   └── USUARIO_FOTO ──> MINIO
+
+minio/
+ ├── usuarios/
+ │    ├── fotos/
+ │    │     └── usuario_23.jpg
+ │    └── documentos/
+ │          └── usuario_23_soporte.pdf

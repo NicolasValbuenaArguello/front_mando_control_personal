@@ -1,0 +1,85 @@
+<nav class="menu-horizontal shadow-lg">
+  <div class="menu-logo" routerLink="/">
+    <span class="logo-short">CPO</span>
+    <span class="logo-name">Control de Personal Operacional</span>
+  </div>
+
+  <ul class="menu-items">
+    <li>
+      <button *ngIf="isAuthenticated" type="button" class="menu-action" (click)="logout()">
+        Salir
+      </button>
+      <a *ngIf="!isAuthenticated" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        Inicio
+      </a>
+    </li>
+
+    <li>
+      <button type="button" class="menu-action" (click)="abrirNosotros()">
+        Nosotros
+      </button>
+    </li>
+  </ul>
+</nav>
+
+<div class="nosotros-modal-overlay" *ngIf="showNosotrosModal" (click)="cerrarNosotros()">
+  <div
+    #nosotrosModal
+    class="nosotros-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Informacion institucional"
+    tabindex="-1"
+    (click)="$event.stopPropagation()">
+    <button
+      type="button"
+      class="nosotros-close"
+      (click)="cerrarNosotros()"
+      (keydown.enter)="cerrarNosotros()"
+      (keydown.space)="cerrarNosotros()"
+      aria-label="Cerrar ventana de nosotros">
+      ×
+    </button>
+
+    <h2>Nosotros</h2>
+
+    <p class="descripcion">
+      <strong>Control de Personal Operacional</strong> integra seguimiento operativo,
+      trazabilidad y analitica para fortalecer la gestion institucional del personal.
+    </p>
+
+    <div class="bloques-info">
+      <div class="bloque">
+        <h4>Mision</h4>
+        <p>
+          Proveer informacion oportuna y confiable para la planeacion,
+          coordinacion y respuesta institucional.
+        </p>
+      </div>
+
+      <div class="bloque">
+        <h4>Vision</h4>
+        <p>
+          Consolidarnos como referente nacional en control operativo del personal,
+          con soporte tecnologico y mejora continua.
+        </p>
+      </div>
+
+      <div class="bloque">
+        <h4>Reserva legal</h4>
+        <p>
+          El tratamiento de datos se rige por la Ley 1581 de 2012,
+          Decreto 1074 de 2015 y demas normas de habeas data aplicables.
+        </p>
+      </div>
+
+      <div class="bloque">
+        <h4>Contacto</h4>
+        <p>
+          contacto&#64;controlpersonaloperacional.gov.co<br>
+          (+57) 000 000 0000
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

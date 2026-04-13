@@ -1,0 +1,249 @@
+<div class="excel-container">
+  <section class="upload-card">
+    <header class="upload-header">
+      <span class="upload-badge">Cargue masivo</span>
+      <h1>Importar armamento desde Excel</h1>
+      <p>
+        Cargue archivos .xls o .xlsx para registrar novedades de armamento,
+        con validacion previa antes de enviar al servidor.
+      </p>
+    </header>
+
+    <div class="upload-grid">
+      <div
+        class="drop-zone"
+        [class.dragging]="dragging"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)">
+        <input type="file" (change)="onFileChange($event)" accept=".xlsx, .xls" />
+
+        <div class="drop-content">
+          <span class="icon">⬆</span>
+          <h2>Arrastra tu Excel aqui</h2>
+          <p>o haz clic para seleccionar el archivo</p>
+          <span *ngIf="fileName" class="file-name">Archivo: {{ fileName }}</span>
+        </div>
+      </div>
+
+      <aside class="upload-guide">
+        <h3>Guia rapida</h3>
+        <ul>
+          <li>Use solo archivos Excel con extension .xls o .xlsx.</li>
+          <li>Revise la vista previa antes de confirmar la carga.</li>
+          <li>Verifique permisos para crear o consultar registros.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <div class="metadata-row">
+      <label class="date-field" for="fecha_informacion">
+        <span>Fecha de informacion</span>
+        <input
+          id="fecha_informacion"
+          name="fecha_informacion"
+          type="date"
+          [(ngModel)]="fecha_informacion" />
+      </label>
+    </div>
+
+    <div class="actions">
+      <button
+        class="btn-upload"
+        type="button"
+        (click)="uploadFile()"
+        [disabled]="!puedeCrearArmamento || !selectedFile || !fecha_informacion || isUploading">
+        {{ isUploading ? 'Subiendo archivo...' : 'Subir Excel' }}
+      </button>
+
+      <button
+        class="btn-history"
+        type="button"
+        (click)="abrirRegistroArmamento()"
+        [disabled]="!puedeVerRegistrosArmamento">
+        Ver registro armamento
+      </button>
+
+      <button
+        class="btn-history"
+        type="button"
+        (click)="abrirAsignacionPersonal()"
+        [disabled]="!puedeCrearArmamento">
+        Asignacion personal
+      </button>
+    </div>
+
+    <div class="progress-block" *ngIf="isUploading || uploadProgress > 0">
+      <div class="progress-head">
+        <span>Progreso de carga</span>
+        <strong>{{ uploadProgress }}%</strong>
+      </div>
+      <div class="progress-track" role="progressbar" [attr.aria-valuenow]="uploadProgress" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-fill" [style.width.%]="uploadProgress"></div>
+      </div>
+      <button *ngIf="isUploading" type="button" class="btn-cancel" (click)="cancelUpload()">
+        Cancelar carga
+      </button>
+    </div>
+
+    <p class="status" [class.error]="message && message.startsWith('Error')">{{ message }}</p>
+  </section>
+
+  <div *ngIf="showPreviewModal" class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Vista previa de datos</h2>
+        <button type="button" class="btn-close" (click)="closeModal()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-date-row">
+          <label class="date-field" for="fecha_informacion_modal">
+            <span>Fecha de informacion</span>
+            <input
+              id="fecha_informacion_modal"
+              name="fecha_informacion"
+              type="date"
+              [(ngModel)]="fecha_informacion" />
+          </label>
+        </div>
+
+        <div class="preview-stats">
+          <span class="stat-badge">{{ data.length }} registros</span>
+          <span class="stat-badge">{{ columns.length }} columnas</span>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th *ngFor="let col of columns">{{ col }}</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let row of data">
+                <td *ngFor="let col of columns">{{ row[col] }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeModal()">Cerrar</button>
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="uploadFile()"
+          [disabled]="!puedeCrearArmamento || !fecha_informacion || isUploading">
+          {{ isUploading ? 'Subiendo...' : 'Confirmar y subir' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="showRegistroModal" class="modal-overlay" (click)="cerrarRegistroArmamento()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Registro armamento</h2>
+        <button class="btn-close" (click)="cerrarRegistroArmamento()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div *ngIf="cargandoRegistros" class="empty-message">Cargando registros...</div>
+        <div *ngIf="errorRegistros" class="empty-message error">{{ errorRegistros }}</div>
+
+        <div class="preview-stats" *ngIf="!cargandoRegistros && !errorRegistros">
+          <span class="stat-badge">Total registros: {{ totalRegistros }}</span>
+        </div>
+
+        <div class="table-container" *ngIf="!cargandoRegistros && !errorRegistros">
+          <table>
+            <thead>
+              <tr>
+                <th>Usuario ingreso</th>
+                <th>Nivel unidad</th>
+                <th>Unidad usuario</th>
+                <th>Fecha creacion</th>
+                <th>Total registros</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of registrosArmamento">
+                <td>{{ item.usuario_ingreso }}</td>
+                <td>{{ item.nivel_unidad }}</td>
+                <td>{{ item.unidad_usuario }}</td>
+                <td>{{ item.fecha_informacion }}</td>
+                <td>{{ item.total_registros }}</td>
+              </tr>
+              <tr *ngIf="registrosArmamento.length === 0">
+                <td colspan="5" class="empty-message">No hay datos para mostrar.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="cerrarRegistroArmamento()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="showAsignacionModal" class="modal-overlay" (click)="cerrarAsignacionPersonal()">
+    <div class="modal-content asignacion-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Asignacion personal</h2>
+        <button type="button" class="btn-close" (click)="cerrarAsignacionPersonal()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div
+          class="drop-zone"
+          [class.dragging]="asignacionDragging"
+          (dragover)="onAsignacionDragOver($event)"
+          (dragleave)="onAsignacionDragLeave($event)"
+          (drop)="onAsignacionDrop($event)">
+          <input type="file" (change)="onAsignacionFileChange($event)" accept=".xlsx, .xls" />
+
+          <div class="drop-content">
+            <span class="icon">⬆</span>
+            <h2>Arrastra Excel de asignacion aqui</h2>
+            <p>o haz clic para seleccionar el archivo</p>
+            <span *ngIf="asignacionFileName" class="file-name">Archivo: {{ asignacionFileName }}</span>
+          </div>
+        </div>
+
+        <div class="preview-stats" *ngIf="asignacionData.length > 0">
+          <span class="stat-badge">{{ asignacionData.length }} registros</span>
+          <span class="stat-badge">{{ asignacionColumns.length }} columnas</span>
+        </div>
+
+        <div class="table-container" *ngIf="asignacionData.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th *ngFor="let col of asignacionColumns">{{ col }}</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let row of asignacionData">
+                <td *ngFor="let col of asignacionColumns">{{ row[col] }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="cerrarAsignacionPersonal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="showToast" class="toast" [class.success]="toastType === 'success'" [class.error]="toastType === 'error'" [class.info]="toastType === 'info'" role="status" aria-live="polite">
+    {{ toastMessage }}
+  </div>
+</div>

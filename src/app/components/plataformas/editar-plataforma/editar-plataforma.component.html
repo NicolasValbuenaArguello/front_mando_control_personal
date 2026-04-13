@@ -1,0 +1,27 @@
+<div class="modal-backdrop">
+  <div class="modal-cuerpo">
+
+    <h3>Editar Plataforma</h3>
+
+    <label>Placa</label>
+    <input class="form-control" [(ngModel)]="vehiculo.placa" disabled>
+
+    <label>Tipo</label>
+    <input class="form-control" [(ngModel)]="vehiculo.tipo">
+
+    <label>Marca</label>
+    <input class="form-control" [(ngModel)]="vehiculo.marca">
+
+    <label>Estado</label>
+    <select class="form-control" [(ngModel)]="vehiculo.estado">
+      <option>Activo</option>
+      <option>Inactivo</option>
+    </select>
+
+    <div class="acciones">
+      <button class="btn btn-success" (click)="guardarCambios()">Guardar</button>
+      <button class="btn btn-secondary" (click)="cerrar.emit()">Cancelar</button>
+    </div>
+
+  </div>
+</div>

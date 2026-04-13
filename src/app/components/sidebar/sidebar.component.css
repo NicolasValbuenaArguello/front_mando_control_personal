@@ -1,0 +1,272 @@
+/* =========================
+   SIDEBAR
+========================= */
+
+.sidebar {
+  --cpo-red-900: #5f0000;
+  --cpo-red-700: #7d0000;
+  --cpo-red-500: #9c0000;
+  --cpo-red-300: #c44a4a;
+  --cpo-red-100: #f7d7d7;
+
+  width: 260px;
+  height: calc(100vh - 7%);
+  min-height: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 240, 240, 0.98));
+  border-right: 1px solid rgba(196, 74, 74, 0.3);
+  padding-top: 96px;
+  position: fixed;
+  left: 0;
+  top: 7%;
+  color: var(--cpo-red-900);
+  transition: width 0.26s ease, box-shadow 0.26s ease;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 12px rgba(95, 0, 0, 0.1);
+  border-top-right-radius: 16px;
+  border-bottom-right-radius: 16px;
+  overflow: hidden;
+}
+
+/* =========================
+   SIDEBAR COLAPSADO
+========================= */
+
+.sidebar.collapsed {
+  width: 72px;
+  overflow: visible;
+}
+
+.sidebar.collapsed .menu-item {
+  justify-content: center;
+  padding: 12px 0;
+  font-size: 0;
+}
+
+.sidebar.collapsed .label,
+.sidebar.collapsed .arrow,
+.sidebar.collapsed .submenu {
+  display: none;
+}
+
+.sidebar.collapsed .toggle-btn {
+  right: -18px;
+  background: rgba(95, 0, 0, 0.95);
+  color: #fff8f8;
+}
+
+/* =========================
+   BOTON HAMBURGUESA
+========================= */
+
+.toggle-btn {
+  position: absolute;
+  top: 18px;
+  right: -20px;
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(135deg, var(--cpo-red-700), var(--cpo-red-500));
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(95, 0, 0, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.toggle-btn:hover {
+  transform: scale(1.06);
+  box-shadow: 0 10px 22px rgba(95, 0, 0, 0.35);
+}
+
+/* =========================
+   MENU PRINCIPAL
+========================= */
+
+.menu {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 16px;
+  padding-right: 4px;
+}
+
+.current-view {
+  margin: 10px 10px 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(156, 0, 0, 0.22);
+  border-radius: 12px;
+  background: rgba(255, 246, 246, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.current-view-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--cpo-red-500);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.current-view strong {
+  color: var(--cpo-red-900);
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+/* =========================
+   ITEM PRINCIPAL
+========================= */
+
+.menu-item {
+  padding: 12px 18px;
+  cursor: pointer;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  border-radius: 12px;
+  color: var(--cpo-red-900);
+  transition: background 0.22s ease, transform 0.22s ease, color 0.22s ease;
+}
+
+.menu-item:hover {
+  background: rgba(196, 74, 74, 0.2);
+  color: var(--cpo-red-700);
+  transform: translateX(2px);
+}
+
+.menu-item.active,
+.menu-item.active:hover {
+  background: rgba(156, 0, 0, 0.22);
+  color: #4b0000;
+}
+
+/* =========================
+   FLECHA
+========================= */
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cpo-red-500);
+  font-size: 0.82rem;
+  transition: transform 0.3s ease;
+}
+
+.arrow.open {
+  transform: rotate(90deg);
+}
+
+/* =========================
+   SUBMENU
+========================= */
+
+.submenu {
+  list-style: none;
+  padding-left: 20px;
+  background: transparent;
+  margin-top: 8px;
+}
+
+.submenu li a {
+  display: block;
+  padding: 8px 16px;
+  color: var(--cpo-red-700);
+  text-decoration: none;
+  font-size: 0.9rem;
+  border-radius: 10px;
+  transition: background 0.22s ease, color 0.22s ease;
+}
+
+.submenu li a:hover {
+  background: rgba(196, 74, 74, 0.2);
+  color: var(--cpo-red-900);
+}
+
+.submenu li a.active {
+  color: #4b0000;
+  font-weight: 700;
+}
+
+.sidebar.collapsed .submenu {
+  position: absolute;
+  left: 72px;
+  top: 0;
+  min-width: 220px;
+  display: block;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  background: rgba(255, 248, 248, 0.98);
+  border: 1px solid rgba(156, 0, 0, 0.25);
+}
+
+.sidebar.collapsed li:hover > .submenu {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+/* ICONOS */
+
+.icon {
+  font-size: 20px;
+  width: 32px;
+  text-align: center;
+  margin-right: 2px;
+  color: var(--cpo-red-500);
+}
+
+.label {
+  flex: 1;
+  color: var(--cpo-red-900);
+}
+
+.status-dot,
+.submenu-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #e11414;
+  box-shadow: 0 0 0 rgba(225, 20, 20, 0.6);
+  animation: pulseDot 1.2s infinite;
+  flex-shrink: 0;
+}
+
+.submenu-dot {
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+}
+
+@keyframes pulseDot {
+  0% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(225, 20, 20, 0.55);
+  }
+
+  70% {
+    opacity: 0.55;
+    box-shadow: 0 0 0 8px rgba(225, 20, 20, 0);
+  }
+
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(225, 20, 20, 0);
+  }
+}

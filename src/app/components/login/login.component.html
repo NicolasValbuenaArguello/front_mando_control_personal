@@ -1,0 +1,137 @@
+<app-menu></app-menu>
+
+<div class="contenido-central">
+  <section class="hero-login">
+    <div class="intro-panel">
+      <div class="intro-badge">Plataforma institucional</div>
+
+      <div class="titulo-sistema">
+        <span class="kicker">Acceso seguro</span>
+        <h1>Control de Personal Operacional</h1>
+        <p>Plataforma central para la gestion operativa y el control del personal.</p>
+      </div>
+
+      <div class="intro-copy">
+        <p class="lead">
+          Centralice turnos, trazabilidad y seguimiento operativo desde una interfaz clara, segura y eficiente.
+        </p>
+
+        <div class="info-grid">
+          <div class="info-card">
+            <span class="info-label">Cobertura</span>
+            <strong>Control integral de personal</strong>
+          </div>
+
+          <div class="info-card">
+            <span class="info-label">Seguridad</span>
+            <strong>Acceso por credenciales</strong>
+          </div>
+
+          <div class="info-card">
+            <span class="info-label">Operacion</span>
+            <strong>Supervision continua</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="access-panel">
+      <div class="panel-shell">
+        <div class="panel-head">
+          <span class="panel-chip">Portal de autenticacion</span>
+          <h2>Ingreso al sistema</h2>
+          <p>Use sus credenciales registradas para continuar.</p>
+        </div>
+
+        <button class="btn-toggle" type="button" (click)="toggleLogin()" [attr.aria-expanded]="mostrarLogin">
+          <span class="toggle-indicator"></span>
+          {{ mostrarLogin ? 'Ocultar formulario' : 'Mostrar formulario' }}
+        </button>
+
+        <div class="login-card" [class.show]="mostrarLogin" aria-live="polite">
+          <form novalidate (ngSubmit)="login()">
+            <div class="field-group">
+              <label for="usuario">Usuario</label>
+              <input
+                id="usuario"
+                type="text"
+                name="usuario"
+                class="dark-input"
+                autocomplete="username"
+                placeholder="Ingrese su usuario"
+                [(ngModel)]="usuario"
+                required>
+            </div>
+
+            <div class="field-group">
+              <label for="password">Contraseña</label>
+              <div class="password-wrapper">
+                <input
+                  id="password"
+                  type="{{ isPasswordVisible ? 'text' : 'password' }}"
+                  name="password"
+                  class="dark-input"
+                  autocomplete="current-password"
+                  placeholder="Ingrese su contraseña"
+                  [(ngModel)]="password"
+                  required>
+                <button type="button" class="visibility-toggle" (click)="togglePasswordVisibility()" [attr.aria-label]="isPasswordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                  {{ isPasswordVisible ? '🙈' : '👁️' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="extras-row">
+              <label class="checkbox">
+                <input type="checkbox" [(ngModel)]="recordarme" name="recordarme">
+                Recordarme
+              </label>
+
+              <button type="button" class="legal-link" (click)="openLegalModal()">
+                Reserva legal
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              class="btn-login"
+              [disabled]="cargando || !isFormValid">
+              {{ cargando ? 'Validando acceso...' : 'Ingresar' }}
+            </button>
+
+            <div *ngIf="errorMensaje" class="alerta-error" role="alert">
+              {{ errorMensaje }}
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="legal-modal-overlay" *ngIf="showLegalModal" (click)="closeLegalModal()">
+    <div #legalModal class="legal-modal" role="dialog" aria-modal="true" aria-label="Reserva legal" tabindex="-1" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="legal-close"
+        (click)="closeLegalModal()"
+        (keydown.enter)="closeLegalModal()"
+        (keydown.space)="closeLegalModal()"
+        aria-label="Cerrar reserva legal">×</button>
+      <h3>Reserva legal y tratamiento de datos</h3>
+      <p>
+        El acceso y uso de esta plataforma se realiza bajo los principios de legalidad, finalidad,
+        confidencialidad y seguridad de la información, conforme al marco normativo colombiano.
+      </p>
+      <ul>
+        <li><strong>Constitucion Politica de Colombia (Art. 15):</strong> derecho a la intimidad y habeas data.</li>
+        <li><strong>Ley 1581 de 2012</strong> y <strong>Decreto 1377 de 2013</strong> (compilado en el Decreto 1074 de 2015): regimen general de proteccion de datos personales.</li>
+        <li><strong>Ley 1266 de 2008:</strong> disposiciones de habeas data para informacion financiera y crediticia, cuando aplique.</li>
+        <li><strong>Ley 527 de 1999:</strong> validez juridica de mensajes de datos y comercio electronico.</li>
+      </ul>
+      <p>
+        Al continuar en el sistema, el usuario declara conocer las politicas internas de privacidad,
+        seguridad de la informacion y uso aceptable de la plataforma.
+      </p>
+    </div>
+  </div>
+</div>

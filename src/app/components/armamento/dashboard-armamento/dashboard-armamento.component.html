@@ -1,0 +1,283 @@
+<div class="dp-page">
+  <header class="dp-header">
+    <div>
+      <h1 class="dp-title">Dashboard de Armamento</h1>
+      <p class="dp-subtitle">Vista consolidada de estado y distribucion del armamento por unidades.</p>
+
+      <div class="dp-header-tools">
+        <button class="dp-btn-action dp-filter-trigger" (click)="abrirModalFiltros()">Filtros</button>
+        <span class="dp-filter-summary">Fecha: {{ filtroFecha || 'Sin definir' }}</span>
+      </div>
+    </div>
+
+    <div class="dp-header-actions">
+      <button class="dp-btn-action" (click)="abrirModalGraficaGeneral()" [disabled]="cargando || categoriasCount === 0">
+        Ver graficas generales
+      </button>
+      <button class="dp-btn-action" (click)="abrirModalListado()" [disabled]="cargandoListado || categoriasCount === 0">
+        <span [class.spin]="cargandoListado">↻</span>
+        {{ cargandoListado ? 'Cargando listado...' : 'Listado' }}
+      </button>
+      <button class="dp-btn-action" (click)="descargarParteArmamento()" [disabled]="descargandoParte || categoriasCount === 0">
+        <span [class.spin]="descargandoParte">↻</span>
+        {{ descargandoParte ? 'Generando parte...' : 'Parte de armamento' }}
+      </button>
+      <button class="dp-btn-refresh" (click)="cargarDatos()" [disabled]="cargando">
+        <span [class.spin]="cargando">↻</span> Actualizar
+      </button>
+    </div>
+  </header>
+
+  <div class="dp-warning" *ngIf="!cargando && !error && avisoFiltro">
+    {{ avisoFiltro }}
+  </div>
+
+  <div *ngIf="cargando" class="dp-loading">
+    Cargando informacion...
+  </div>
+
+  <div *ngIf="!cargando && error" class="dp-error">
+    <p>{{ error }}</p>
+    <button class="dp-btn-refresh" (click)="cargarDatos()">Reintentar</button>
+  </div>
+
+  <ng-container *ngIf="!cargando && !error">
+    <div class="dp-kpi-row">
+      <div class="dp-kpi-card">
+        <span class="dp-kpi-val">{{ resumen.total_registros | number }}</span>
+        <span class="dp-kpi-label">Total registros</span>
+      </div>
+      <div class="dp-kpi-card">
+        <span class="dp-kpi-val">{{ resumen.total_municion | number }}</span>
+        <span class="dp-kpi-label">Total municion</span>
+      </div>
+      <div class="dp-kpi-card">
+        <span class="dp-kpi-val">{{ resumen.total_provedores | number }}</span>
+        <span class="dp-kpi-label">Total provedores</span>
+      </div>
+    </div>
+
+    <section class="dp-group-grid">
+      <article class="dp-group-card" *ngFor="let bloque of bloques">
+        <div class="dp-group-head">
+          <h3>{{ bloque.titulo }}</h3>
+          <span class="dp-group-total">{{ totalBloque(bloque.clave) | number }}</span>
+        </div>
+        <p>{{ obtenerItems(bloque.clave).length }} categorias</p>
+
+        <div class="dp-group-actions">
+          <button
+            class="dp-btn-action"
+            (click)="abrirModalGraficaBloque(bloque)"
+            [disabled]="obtenerItems(bloque.clave).length === 0">
+            Ver grafica
+          </button>
+        </div>
+
+        <div class="dp-mini-bars" *ngIf="previewBloque(bloque.clave).length > 0">
+          <div class="dp-mini-bar-item" *ngFor="let item of previewBloque(bloque.clave)">
+            <div class="dp-mini-bar-head">
+              <span>{{ item.etiqueta }}</span>
+              <strong>{{ item.valor | number }}</strong>
+            </div>
+            <div class="dp-mini-bar-track">
+              <div class="dp-mini-bar-fill" [style.width.%]="item.ancho" [style.background]="item.color"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dp-table-wrap" *ngIf="obtenerItems(bloque.clave).length > 0; else sinBloque">
+          <table class="dp-table">
+            <thead>
+              <tr>
+                <th>Categoria</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of obtenerItems(bloque.clave)">
+                <td>{{ item.categoria }}</td>
+                <td>{{ item.total | number }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #sinBloque>
+          <p class="dp-empty">Sin datos para este bloque.</p>
+        </ng-template>
+      </article>
+    </section>
+  </ng-container>
+
+  <div class="dp-modal-overlay" *ngIf="modalFiltrosAbierto" (click)="cerrarModalFiltros()">
+    <div class="dp-modal dp-modal-filters" (click)="$event.stopPropagation()">
+      <div class="dp-modal-header">
+        <div>
+          <h3 class="dp-modal-title">Filtros del dashboard</h3>
+          <span class="dp-modal-subtitle">Ajusta los criterios de consulta.</span>
+        </div>
+        <div class="dp-modal-actions">
+          <button class="dp-modal-close" (click)="cerrarModalFiltros()">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-modal-body">
+        <div class="dp-query-bar dp-query-bar-modal">
+          <label class="dp-field">
+            <span>Fecha</span>
+            <input type="date" [(ngModel)]="filtroFecha" />
+          </label>
+
+          <label class="dp-field dp-field-compact">
+            <span>Division</span>
+            <input type="text" [(ngModel)]="filtroDivision" placeholder="Ej: I DIV" />
+          </label>
+
+          <label class="dp-field dp-field-compact">
+            <span>Brigada</span>
+            <input type="text" [(ngModel)]="filtroBrigada" placeholder="Ej: I BR" />
+          </label>
+
+          <label class="dp-field dp-field-compact">
+            <span>Batallon</span>
+            <input type="text" [(ngModel)]="filtroBatallon" placeholder="Ej: BISAN-1" />
+          </label>
+
+          <label class="dp-field dp-field-compact">
+            <span>Compania</span>
+            <input type="text" [(ngModel)]="filtroCompania" placeholder="Ej: ALFA" />
+          </label>
+        </div>
+
+        <div class="dp-filter-actions">
+          <button class="dp-btn-action" (click)="aplicarFiltrosYCerrar()" [disabled]="cargando || !filtroFecha">Aplicar filtros</button>
+          <button class="dp-clear" (click)="limpiarFiltros()" [disabled]="cargando">Limpiar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dp-modal-overlay" *ngIf="modalListadoAbierto" (click)="cerrarModalListado()">
+    <div class="dp-modal dp-modal-wide" (click)="$event.stopPropagation()">
+      <div class="dp-modal-header">
+        <div>
+          <h3 class="dp-modal-title">Listado de Armamento</h3>
+          <span class="dp-modal-subtitle">Total: {{ listadoTotal }} registros | Fecha: {{ filtroFecha }}</span>
+        </div>
+        <div class="dp-modal-actions">
+          <button class="dp-modal-close" (click)="cerrarModalListado()">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-modal-body">
+        <div class="dp-listado-loading" *ngIf="cargandoListado">
+          <p>Cargando listado...</p>
+        </div>
+
+        <div class="dp-listado-empty" *ngIf="!cargandoListado && listadoTotal === 0">
+          <p>No hay registros que mostrar con los filtros aplicados.</p>
+        </div>
+
+        <div class="dp-table-wrap" *ngIf="!cargandoListado && listadoTotal > 0">
+          <table class="dp-table">
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Categoria</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let fila of listadoData">
+                <td>{{ fila.tipo }}</td>
+                <td>{{ fila.categoria }}</td>
+                <td>{{ fila.total | number }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dp-modal-overlay" *ngIf="modalGraficaAbierto" (click)="cerrarModalGrafica()">
+    <div class="dp-modal dp-modal-wide" (click)="$event.stopPropagation()">
+      <div class="dp-modal-header">
+        <div>
+          <h3 class="dp-modal-title">{{ graficaTitulo }}</h3>
+          <span class="dp-modal-subtitle">Visualizacion de categorias consolidadas.</span>
+        </div>
+        <div class="dp-modal-actions">
+          <button class="dp-btn-action" (click)="descargarGraficaPdf()">Descargar PDF</button>
+          <button class="dp-modal-close" (click)="cerrarModalGrafica()">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-modal-body">
+        <div class="dp-chart-toolbar">
+          <div class="dp-segmented">
+            <button [class.active]="tipoGrafica === 'barras'" (click)="seleccionarTipoGrafica('barras')">Barras</button>
+            <button [class.active]="tipoGrafica === 'dona'" (click)="seleccionarTipoGrafica('dona')">Dona</button>
+            <button [class.active]="tipoGrafica === 'informe'" (click)="seleccionarTipoGrafica('informe')">Informe</button>
+          </div>
+
+          <div class="dp-segmented">
+            <button [class.active]="ordenGrafica === 'desc'" (click)="seleccionarOrdenGrafica('desc')">Mayor a menor</button>
+            <button [class.active]="ordenGrafica === 'asc'" (click)="seleccionarOrdenGrafica('asc')">Menor a mayor</button>
+          </div>
+        </div>
+
+        <div *ngIf="tipoGrafica === 'barras'" class="dp-bars">
+          <div class="dp-bar-item" *ngFor="let item of serieCategoriasGrafica">
+            <div class="dp-bar-label">{{ item.etiqueta }}</div>
+            <div class="dp-bar-track">
+              <div class="dp-bar-fill" [style.width.%]="item.ancho" [style.background]="item.color"></div>
+            </div>
+            <div class="dp-bar-value">{{ item.valor | number }}</div>
+          </div>
+        </div>
+
+        <div *ngIf="tipoGrafica === 'dona'" class="dp-dona-wrap">
+          <div class="dp-dona-chart" [style.background]="donaGraficaStyle">
+            <div class="dp-dona-center">
+              <strong>{{ totalSerieCategoriasGrafica | number }}</strong>
+              <span>Total</span>
+            </div>
+          </div>
+
+          <div class="dp-dona-list">
+            <div class="dp-dona-item" *ngFor="let item of donaSegmentosGrafica">
+              <span class="dp-dona-dot" [style.background]="item.color"></span>
+              <span class="dp-dona-label">{{ item.etiqueta }}</span>
+              <span class="dp-dona-value">{{ item.porcentaje }}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="tipoGrafica === 'informe'" class="dp-informe">
+          <p>Total categorias graficadas: <strong>{{ serieCategoriasGrafica.length }}</strong></p>
+          <p>Total consolidado: <strong>{{ totalSerieCategoriasGrafica | number }}</strong></p>
+
+          <div class="dp-table-wrap" *ngIf="informeGrafica.length > 0">
+            <table class="dp-table">
+              <thead>
+                <tr>
+                  <th>Categoria</th>
+                  <th>Total</th>
+                  <th>Participacion</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let fila of informeGrafica">
+                  <td>{{ fila.etiqueta }}</td>
+                  <td>{{ fila.valor | number }}</td>
+                  <td>{{ fila.porcentaje }}%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

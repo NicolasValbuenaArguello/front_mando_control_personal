@@ -1,0 +1,23 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.modal-cuerpo {
+  background: #071a2b;
+  padding: 20px;
+  border-radius: 12px;
+  width: 400px;
+  color: #eaf6ff;
+}
+
+.acciones {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+}

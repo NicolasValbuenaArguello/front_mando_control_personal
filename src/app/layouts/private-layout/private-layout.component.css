@@ -1,0 +1,15 @@
+.content {
+  position: fixed;
+  top: 64px;              /* menú superior */
+  left: 260px;            /* sidebar abierto */
+  right: 0;
+  bottom: 0;
+
+  padding: 20px;
+  overflow: auto;
+  transition: left 0.3s ease;
+}
+
+.content.collapsed {
+  left: 70px;
+}

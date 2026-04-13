@@ -1,0 +1,139 @@
+<div class="contenedor">
+
+<div class="usuario-card" *ngFor="let u of usuarios">
+
+<div class="usuario-header">
+
+<img 
+[src]="obtenerFoto(u.foto)" 
+class="foto"
+(click)="verFoto(u.foto)"
+>
+
+<div class="datos">
+
+<h3>{{u.nombre}}</h3>
+
+<div class="meta">
+<span><b>Usuario:</b> {{u.usuario}}</span>
+<span><b>Correo:</b> {{u.correo}}</span>
+<span><b>Rol:</b> {{u.rol}}</span>
+<span><b>Grado:</b> {{u.grado}}</span>
+<span><b>Nivel unidad:</b> {{u.nivel_unidad || 'Sin definir'}}</span>
+<span><b>Unidad:</b> {{u.unidad || u.batallon || u.brigada || u.division || 'Sin definir'}}</span>
+</div>
+
+</div>
+
+</div>
+
+<div class="acciones">
+
+<button class="btn-permisos" (click)="abrirPermisos(u)">
+Ver permisos
+</button>
+
+<button 
+class="btn-editar"
+*ngIf="permisoService.puedeEditar('/usuarios/listado')"
+(click)="abrirEditar(u)">
+Editar
+</button>
+
+<button 
+class="btn-eliminar"
+*ngIf="permisoService.puedeEliminar('/usuarios/listado')"
+(click)="eliminarUsuario(u)">
+Eliminar
+</button>
+</div>
+
+</div>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- MODAL PERMISOS -->
+<!-- ========================= -->
+
+<div class="modal-fondo" *ngIf="usuarioSeleccionado">
+
+<div class="modal-permisos">
+
+<h2>Permisos de {{usuarioSeleccionado.nombre}}</h2>
+
+<table>
+
+<tr>
+<th>Página</th>
+<th>Ver</th>
+<th>Crear</th>
+<th>Editar</th>
+<th>Eliminar</th>
+</tr>
+
+<tr *ngFor="let p of usuarioSeleccionado.permisos">
+
+<td>{{p.pagina}}</td>
+<td>{{p.ver ? '✔' : ''}}</td>
+<td>{{p.crear ? '✔' : ''}}</td>
+<td>{{p.editar ? '✔' : ''}}</td>
+<td>{{p.eliminar ? '✔' : ''}}</td>
+
+</tr>
+
+</table>
+
+<button class="btn-cerrar" (click)="cerrarPermisos()">
+Cerrar
+</button>
+
+</div>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- MODAL EDITAR USUARIO -->
+<!-- ========================= -->
+
+<div class="modal-fondo" *ngIf="usuarioEditar">
+
+<app-crear-usuario
+[usuario]="usuarioEditar"
+(cerrar)="cerrarEditar()"
+(actualizado)="usuarioActualizado()">
+</app-crear-usuario>
+
+</div>
+
+<!-- ========================= -->
+<!-- VISOR FOTO FULLSCREEN -->
+<!-- ========================= -->
+
+<div 
+class="visor-foto-fondo" 
+*ngIf="fotoModal"
+(click)="cerrarFoto()"
+>
+
+<div 
+class="visor-foto-contenedor"
+(click)="$event.stopPropagation()"
+>
+
+<img 
+[src]="fotoModal" 
+class="visor-foto"
+[style.transform]="'scale('+zoom+')'"
+(wheel)="zoomFoto($event)"
+>
+
+<button class="visor-cerrar" (click)="cerrarFoto()">
+✕
+</button>
+
+</div>
+
+</div>

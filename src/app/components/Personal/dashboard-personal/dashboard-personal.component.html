@@ -1,0 +1,588 @@
+<div class="dp-page" (click)="cerrarMenuPersona()">
+  <header class="dp-header">
+    <div>
+      <h1 class="dp-title">Dashboard de Personal Operacional</h1>
+      <p class="dp-subtitle">Vista tipo tabla pivote por grupo, con detalle en ventanas emergentes.</p>
+
+      <div class="dp-header-tools">
+        <button class="dp-btn-action dp-filter-trigger" (click)="abrirModalFiltros()">
+          Filtros
+        </button>
+        <span class="dp-filter-summary">Fecha: {{ filtroFecha || 'Sin definir' }} | Busqueda: {{ filtroBusqueda?.trim() || 'Sin filtro' }}</span>
+      </div>
+    </div>
+
+    <div class="dp-header-actions">
+      <button class="dp-btn-excel" (click)="descargarTodasLasTablasPivot()" [disabled]="cargando || filas.length === 0">
+        Descargar todo en PDF
+      </button>
+      <button class="dp-btn-action" (click)="abrirModalGraficaGeneral()" [disabled]="cargando || filas.length === 0">
+        Ver graficas generales
+      </button>
+      <button class="dp-btn-action" (click)="descargarListadoPersonal()" [disabled]="descargandoListado || !filtroFecha">
+        <span [class.spin]="descargandoListado">↻</span>
+        {{ descargandoListado ? 'Descargando listado...' : 'Descargar listado Word' }}
+      </button>
+      <button class="dp-btn-action" (click)="descargarListadoEmergencia()" [disabled]="descargandoEmergencia || !filtroFecha">
+        <span [class.spin]="descargandoEmergencia">↻</span>
+        {{ descargandoEmergencia ? 'Descargando emergencia...' : 'Descargar listado emergencia' }}
+      </button>
+      <button class="dp-btn-action" (click)="abrirModalListado()" [disabled]="!filtroFecha || cargandoListado">
+        <span [class.spin]="cargandoListado">↻</span>
+        {{ cargandoListado ? 'Cargando listado...' : 'Listado' }}
+      </button>
+      <button class="dp-btn-action" (click)="descargarListadoPdfCompleto()" [disabled]="!filtroFecha || cargandoListado">
+        Parte de personal
+      </button>
+      <button class="dp-btn-refresh" (click)="cargarDatos()" [disabled]="cargando">
+        <span [class.spin]="cargando">↻</span> Actualizar
+      </button>
+    </div>
+  </header>
+
+  <div class="dp-warning" *ngIf="!cargando && !error && avisoFiltro">
+    {{ avisoFiltro }}
+  </div>
+
+  <div class="dp-modal-overlay" *ngIf="modalListadoAbierto" (click)="cerrarModalListado()">
+    <div class="dp-modal dp-modal-wide" (click)="$event.stopPropagation()">
+      <div class="dp-modal-header">
+        <div>
+          <h3 class="dp-modal-title">Listado de Personal</h3>
+          <span class="dp-modal-subtitle">Total: {{ listadoTotal }} registros | Fecha: {{ filtroFecha }}</span>
+        </div>
+        <div class="dp-modal-actions">
+          <button class="dp-modal-close" (click)="cerrarModalListado()">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-modal-body">
+        <div class="dp-listado-loading" *ngIf="cargandoListado">
+          <p>Cargando listado...</p>
+        </div>
+
+        <div class="dp-listado-error" *ngIf="!cargandoListado && error">
+          <p>{{ error }}</p>
+        </div>
+
+        <div class="dp-listado-empty" *ngIf="!cargandoListado && !error && listadoTotal === 0">
+          <p>No hay registros que mostrar con los filtros aplicados.</p>
+        </div>
+
+        <div class="dp-table-wrap" *ngIf="!cargandoListado && !error && listadoTotal > 0">
+          <table class="dp-table dp-listado-table">
+            <thead>
+              <tr>
+                <th>Grado</th>
+                <th>Nombre</th>
+                <th>CC</th>
+                <th>División</th>
+                <th>Brigada</th>
+                <th>Batallón</th>
+                <th>Compañía</th>
+                <th>Pelotón</th>
+                <th>Relación</th>
+                <th>Ciclo</th>
+                <th>Actividad</th>
+                <th>Ubicación</th>
+                <th>Cargo</th>
+                <th>Sexo</th>
+                <th>Teléfono</th>
+                <th>RH</th>
+                <th>Emergencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let persona of listadoData"
+                (contextmenu)="abrirMenuPersona($event, persona)"
+                [class.dp-row-selected]="personaMenuSeleccionada?.cc === persona.cc">
+                <td class="dp-grado-col">{{ persona.grado }}</td>
+                <td class="dp-nombre-col">{{ persona.apellidos_nombres }}</td>
+                <td>{{ persona.cc }}</td>
+                <td>{{ persona.division || '-' }}</td>
+                <td>{{ persona.brigada || '-' }}</td>
+                <td>{{ persona.batallon || '-' }}</td>
+                <td>{{ persona.compania || '-' }}</td>
+                <td class="dp-center">{{ persona.peloton || '-' }}</td>
+                <td>{{ persona.relacion_mando || '-' }}</td>
+                <td>{{ persona.ciclo || '-' }}</td>
+                <td>{{ persona.actividad || '-' }}</td>
+                <td>{{ persona.ubicacion || '-' }}</td>
+                <td>{{ persona.cargo_especialidad || '-' }}</td>
+                <td>{{ persona.sexo || '-' }}</td>
+                <td>{{ persona.telefono || '-' }}</td>
+                <td class="dp-center">{{ persona.rh || '-' }}</td>
+                <td>{{ persona.contacto_emergencia || '-' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="dp-context-menu"
+    *ngIf="menuPersonaAbierto"
+    [style.left.px]="menuPersonaX"
+    [style.top.px]="menuPersonaY"
+    (click)="$event.stopPropagation()">
+    <button class="dp-context-item" (click)="verPersonaDesdeMenu()">Ver</button>
+    <button class="dp-context-item" (click)="descargarPdfPersonaDesdeMenu()">PDF</button>
+  </div>
+
+  <div class="dp-modal-overlay" *ngIf="modalPersonaDetalleAbierto && personaDetalle" (click)="cerrarModalPersonaDetalle()">
+    <div class="dp-modal" (click)="$event.stopPropagation()">
+      <div class="dp-modal-header">
+        <div>
+          <h3 class="dp-modal-title">Detalle de personal</h3>
+          <span class="dp-modal-subtitle">{{ personaDetalle.grado }} - {{ personaDetalle.apellidos_nombres }}</span>
+        </div>
+        <div class="dp-modal-actions">
+          <button class="dp-btn-action dp-btn-light" (click)="descargarPdfPersona(personaDetalle)">PDF</button>
+          <button class="dp-modal-close" (click)="cerrarModalPersonaDetalle()">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-modal-body">
+        <div class="dp-persona-grid">
+          <div class="dp-persona-item"><span>Grado</span><strong>{{ personaDetalle.grado || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Cedula</span><strong>{{ personaDetalle.cc || '-' }}</strong></div>
+          <div class="dp-persona-item dp-persona-item-wide"><span>Nombre completo</span><strong>{{ personaDetalle.apellidos_nombres || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Division</span><strong>{{ personaDetalle.division || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Brigada</span><strong>{{ personaDetalle.brigada || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Batallon</span><strong>{{ personaDetalle.batallon || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Compania</span><strong>{{ personaDetalle.compania || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Peloton</span><strong>{{ personaDetalle.peloton ?? '-' }}</strong></div>
+          <div class="dp-persona-item dp-persona-item-wide"><span>Relacion de mando</span><strong>{{ personaDetalle.relacion_mando || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Ciclo</span><strong>{{ personaDetalle.ciclo || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Actividad</span><strong>{{ personaDetalle.actividad || '-' }}</strong></div>
+          <div class="dp-persona-item dp-persona-item-wide"><span>Ubicacion</span><strong>{{ personaDetalle.ubicacion || '-' }}</strong></div>
+          <div class="dp-persona-item dp-persona-item-wide"><span>Cargo / Especialidad</span><strong>{{ personaDetalle.cargo_especialidad || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Sexo</span><strong>{{ personaDetalle.sexo || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Telefono</span><strong>{{ personaDetalle.telefono || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>RH</span><strong>{{ personaDetalle.rh || '-' }}</strong></div>
+          <div class="dp-persona-item dp-persona-item-wide"><span>Contacto de emergencia</span><strong>{{ personaDetalle.contacto_emergencia || '-' }}</strong></div>
+          <div class="dp-persona-item"><span>Fecha informacion</span><strong>{{ personaDetalle.fecha_informacion || '-' }}</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dp-modal-overlay" *ngIf="modalFiltrosAbierto" (click)="cerrarModalFiltros()">
+    <div class="dp-modal dp-modal-filters" (click)="$event.stopPropagation()">
+      <div class="dp-modal-header">
+        <div>
+          <h3 class="dp-modal-title">Filtros del dashboard</h3>
+          <span class="dp-modal-subtitle">Ajusta los criterios de consulta y aplicalos desde esta ventana.</span>
+        </div>
+        <div class="dp-modal-actions">
+          <button class="dp-modal-close" (click)="cerrarModalFiltros()">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-modal-body">
+        <div class="dp-query-bar dp-query-bar-modal">
+          <label class="dp-field">
+            <span>Fecha</span>
+            <input type="date" [(ngModel)]="filtroFecha" />
+          </label>
+
+          <label class="dp-field dp-field-search">
+            <span>Buscador</span>
+            <input type="text" [(ngModel)]="filtroBusqueda" placeholder="Ej: COMPANIA, FUSILERO, OPERACION" />
+          </label>
+
+          <label class="dp-field dp-field-compact">
+            <span>Compania</span>
+            <input type="text" [(ngModel)]="filtroCompania" placeholder="Ej: ALFA" />
+          </label>
+
+          <label class="dp-field dp-field-compact">
+            <span>Peloton</span>
+            <input type="number" [(ngModel)]="filtroPeloton" min="0" placeholder="Ej: 1" />
+          </label>
+        </div>
+
+        <div class="dp-query-bar dp-query-bar-extra dp-query-bar-modal">
+          <label class="dp-field dp-field-compact">
+            <span>Division</span>
+            <input type="text" [(ngModel)]="filtroDivision" placeholder="Ej: I DIV" />
+          </label>
+
+          <label class="dp-field dp-field-compact">
+            <span>Brigada</span>
+            <input type="text" [(ngModel)]="filtroBrigada" placeholder="Ej: I BR" />
+          </label>
+
+          <label class="dp-field dp-field-compact">
+            <span>Batallon</span>
+            <input type="text" [(ngModel)]="filtroBatallon" placeholder="Ej: BISAN-1" />
+          </label>
+
+          <label class="dp-field dp-field-select">
+            <span>Relacion de mando</span>
+            <select [(ngModel)]="filtroRelacionMando">
+              <option value="">Todos</option>
+              <option *ngFor="let op of opcionesRelacionMando" [value]="op">{{ op }}</option>
+            </select>
+          </label>
+
+          <label class="dp-field dp-field-select">
+            <span>Ciclo</span>
+            <select [(ngModel)]="filtroCiclo">
+              <option value="">Todos</option>
+              <option *ngFor="let op of opcionesCiclo" [value]="op">{{ op }}</option>
+            </select>
+          </label>
+
+          <label class="dp-field dp-field-select">
+            <span>Actividad</span>
+            <select [(ngModel)]="filtroActividad">
+              <option value="">Todos</option>
+              <option *ngFor="let op of opcionesActividad" [value]="op">{{ op }}</option>
+            </select>
+          </label>
+
+          <label class="dp-field dp-field-select">
+            <span>Ubicacion</span>
+            <select [(ngModel)]="filtroUbicacion">
+              <option value="">Todos</option>
+              <option *ngFor="let op of opcionesUbicacion" [value]="op">{{ op }}</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="dp-field dp-field-note dp-field-note-modal">
+          <span>Comentario institucional para PDF</span>
+          <input type="text" [(ngModel)]="notaInstitucional" placeholder="Texto opcional para encabezado institucional" />
+        </label>
+
+        <div class="dp-filter-actions">
+          <button class="dp-btn-action" (click)="aplicarFiltrosYCerrar()" [disabled]="cargando || !filtroFecha">Aplicar filtros</button>
+          <button class="dp-clear" (click)="limpiarFiltros()" [disabled]="cargando">Limpiar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="cargando">
+    <div class="dp-kpi-row">
+      <div class="dp-skeleton dp-skeleton-kpi" *ngFor="let i of skeletonItems"></div>
+    </div>
+    <div class="dp-group-grid">
+      <div class="dp-skeleton dp-skeleton-card" *ngFor="let i of skeletonItems"></div>
+    </div>
+  </ng-container>
+
+  <div *ngIf="!cargando && error" class="dp-error">
+    <p>{{ error }}</p>
+    <button class="dp-btn-refresh" (click)="cargarDatos()">Reintentar</button>
+  </div>
+
+  <ng-container *ngIf="!cargando && !error && grados.length > 0">
+    <div class="dp-kpi-row">
+      <div class="dp-kpi-card">
+        <span class="dp-kpi-val">{{ gruposCount }}</span>
+        <span class="dp-kpi-label">Grupos</span>
+      </div>
+      <div class="dp-kpi-card">
+        <span class="dp-kpi-val">{{ categoriasCount }}</span>
+        <span class="dp-kpi-label">Categorias</span>
+      </div>
+      <div class="dp-kpi-card">
+        <span class="dp-kpi-val">{{ gradosCount }}</span>
+        <span class="dp-kpi-label">Grados</span>
+      </div>
+    </div>
+
+    <div class="dp-filtro">
+      <span>Filtrar por grado:</span>
+      <button
+        class="dp-chip"
+        *ngFor="let grado of grados"
+        [class.dp-chip-active]="gradoSeleccionado === grado"
+        (click)="seleccionarGrado(grado)">
+        {{ grado }}
+      </button>
+      <button class="dp-clear" *ngIf="gradoSeleccionado" (click)="seleccionarGrado(gradoSeleccionado)">Limpiar</button>
+    </div>
+
+    <section class="dp-group-grid">
+      <article class="dp-group-card" *ngFor="let grupo of grupos; trackBy: trackByGrupo">
+        <div class="dp-group-head">
+          <h3>{{ grupo.nombre }}</h3>
+          <span class="dp-group-total">{{ grupo.total | number }}</span>
+        </div>
+        <p>{{ grupo.filas.length }} categorias</p>
+        <div class="dp-group-actions">
+          <button class="dp-btn-action" (click)="abrirModalGrupo(grupo)">Ver tabla pivote</button>
+          <button class="dp-btn-action" (click)="abrirModalGraficaGrupo(grupo)">Ver graficas</button>
+          <button class="dp-btn-action dp-btn-outline" (click)="descargarTablaPivotGrupo(grupo)">Descargar PDF</button>
+        </div>
+      </article>
+    </section>
+  </ng-container>
+
+  <div class="dp-empty" *ngIf="!cargando && !error && !avisoFiltro && grados.length === 0">
+    <p>No hay datos disponibles en el formato esperado.</p>
+  </div>
+
+  <div class="dp-modal-overlay" *ngIf="modalGrupoAbierto && grupoModal" (click)="cerrarModalGrupo()">
+    <div class="dp-modal dp-modal-wide" (click)="$event.stopPropagation()">
+      <div class="dp-modal-header">
+        <div>
+          <h3 class="dp-modal-title">Grupo: {{ grupoModal.nombre }}</h3>
+          <span class="dp-modal-subtitle">Tabla pivote por categoria sin repeticion de prefijo</span>
+        </div>
+        <div class="dp-modal-actions">
+          <button class="dp-btn-action dp-btn-outline" (click)="descargarTablaPivotGrupo(grupoModal)">Descargar PDF</button>
+          <button class="dp-modal-close" (click)="cerrarModalGrupo()">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-modal-body">
+        <div class="dp-table-wrap">
+          <table class="dp-table">
+            <thead>
+              <tr>
+                <th>Categoria</th>
+                <th *ngFor="let grado of grados">{{ grado }}</th>
+                <th>Total</th>
+                <th class="dp-action-col">Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let fila of grupoModal.filas; trackBy: trackByFila">
+                <td class="dp-category-col">
+                  <div class="dp-cat-wrap">
+                    <span class="dp-cat-text" [title]="fila.etiqueta">{{ fila.etiqueta }}</span>
+                    <span class="dp-comment-badge" *ngIf="tieneComentario(fila.categoriaCompleta)" title="Tiene comentario">💬</span>
+                  </div>
+                </td>
+                <td *ngFor="let valor of fila.valores; trackBy: trackByValor" [class.dp-selected-col]="gradoSeleccionado === valor.grado">
+                  {{ valor.valor | number }}
+                </td>
+                <td class="dp-total-col">{{ fila.total | number }}</td>
+                <td class="dp-action-col">
+                  <button class="dp-btn-action" (click)="abrirModalDetalle(fila)">Ver</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dp-modal-overlay" *ngIf="modalDetalleAbierto && filaModal" (click)="cerrarModalDetalle()">
+    <div class="dp-modal" (click)="$event.stopPropagation()">
+      <div class="dp-modal-header">
+        <div>
+          <h3 class="dp-modal-title">{{ filaModal.grupo }} - {{ filaModal.etiqueta }}</h3>
+          <span class="dp-modal-subtitle">Distribucion por grado</span>
+        </div>
+        <button class="dp-modal-close" (click)="cerrarModalDetalle()">✕</button>
+      </div>
+
+      <div class="dp-modal-body">
+        <div class="dp-modal-grid">
+          <div class="dp-modal-cell" *ngFor="let v of filaModal.valores; let i = index">
+            <span class="dp-modal-grado">{{ v.grado }}</span>
+            <span class="dp-modal-valor" [style.color]="getColor(i)">{{ v.valor | number }}</span>
+          </div>
+        </div>
+
+        <div class="dp-modal-bars">
+          <div class="dp-bar-item" *ngFor="let v of filaModal.valores; let i = index" [class.dp-dimmed]="!esVisible(v.grado)">
+            <div class="dp-bar-label">
+              <span class="dp-cat-name">{{ v.grado }}</span>
+              <span class="dp-cat-pct">{{ v.valor | number }}</span>
+            </div>
+            <div class="dp-bar-track">
+              <div class="dp-bar-fill" [style.width.%]="v.ancho" [style.background]="getColor(i)">
+                <span class="dp-bar-total">{{ v.valor | number }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dp-modal-comment">
+          <div class="dp-comment-header">
+            <span class="dp-comment-title">Comentario</span>
+            <button class="dp-chip" *ngIf="!editandoComentario" (click)="editandoComentario = true">
+              {{ tieneComentario(filaModal.categoriaCompleta) ? 'Editar' : 'Agregar' }}
+            </button>
+          </div>
+
+          <p class="dp-comment-text" *ngIf="!editandoComentario && tieneComentario(filaModal.categoriaCompleta)">
+            {{ comentarios.get(filaModal.categoriaCompleta) }}
+          </p>
+          <p class="dp-comment-empty" *ngIf="!editandoComentario && !tieneComentario(filaModal.categoriaCompleta)">
+            Sin comentario registrado.
+          </p>
+
+          <ng-container *ngIf="editandoComentario">
+            <textarea class="dp-comment-input" [value]="comentarioTexto" (input)="onComentarioInput($event)" rows="4" placeholder="Escribe una nota para esta categoria..."></textarea>
+            <div class="dp-comment-actions">
+              <button class="dp-btn-save" (click)="guardarComentario()">Guardar</button>
+              <button class="dp-clear" (click)="editandoComentario = false">Cancelar</button>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dp-modal-overlay" *ngIf="modalGraficaAbierto" (click)="cerrarModalGrafica()">
+    <div class="dp-modal" (click)="$event.stopPropagation()">
+      <div class="dp-modal-header">
+        <div>
+          <h3 class="dp-modal-title">{{ graficaTitulo }}</h3>
+          <span class="dp-modal-subtitle">Visualizacion dinamica optimizada para bajo consumo</span>
+        </div>
+        <div class="dp-modal-actions">
+          <button class="dp-btn-action dp-btn-light" (click)="descargarGraficaPdf()" [disabled]="serieGradosGrafica.length === 0 && serieCategoriasGrafica.length === 0">
+            Descargar PDF
+          </button>
+          <button class="dp-btn-action dp-btn-light" (click)="descargarGraficaExcel()" [disabled]="serieGradosGrafica.length === 0 && serieCategoriasGrafica.length === 0">
+            Descargar Excel
+          </button>
+          <button class="dp-modal-close" (click)="cerrarModalGrafica()">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-modal-body">
+        <div class="dp-chart-switcher">
+          <button class="dp-chip" [class.dp-chip-active]="tipoGrafica === 'barras'" (click)="seleccionarTipoGrafica('barras')">Barras</button>
+          <button class="dp-chip" [class.dp-chip-active]="tipoGrafica === 'informe'" (click)="seleccionarTipoGrafica('informe')">Informe</button>
+          <button class="dp-chip" [class.dp-chip-active]="tipoGrafica === 'dona'" (click)="seleccionarTipoGrafica('dona')">Dona</button>
+          <button class="dp-chip" [class.dp-chip-active]="ordenGrafica === 'desc'" (click)="seleccionarOrdenGrafica('desc')">Mayor a menor</button>
+          <button class="dp-chip" [class.dp-chip-active]="ordenGrafica === 'asc'" (click)="seleccionarOrdenGrafica('asc')">Menor a mayor</button>
+        </div>
+
+        <div class="dp-chart-metrics">
+          <div class="dp-metric-item">
+            <span>Series grado</span>
+            <strong>{{ serieGradosGrafica.length }}</strong>
+          </div>
+          <div class="dp-metric-item">
+            <span>Total grado</span>
+            <strong>{{ totalSerieGradosGrafica | number }}</strong>
+          </div>
+          <div class="dp-metric-item">
+            <span>Series categoria</span>
+            <strong>{{ serieCategoriasGrafica.length }}</strong>
+          </div>
+          <div class="dp-metric-item">
+            <span>Total categoria</span>
+            <strong>{{ totalSerieCategoriasGrafica | number }}</strong>
+          </div>
+        </div>
+
+        <div class="dp-chart-section">
+          <div class="dp-chart-title-row">
+            <h4>Concentracion por grado</h4>
+            <span class="dp-chart-note">Vista compacta para informe</span>
+          </div>
+          <ng-container *ngIf="tipoGrafica === 'barras'">
+            <div class="dp-chart-empty" *ngIf="serieGradosGrafica.length === 0">Sin datos para graficar.</div>
+            <div class="dp-columns" *ngIf="serieGradosGrafica.length > 0">
+              <div class="dp-col-item" *ngFor="let item of serieGradosGrafica; let i = index" [class.dp-col-top]="i < 3" [title]="item.etiqueta + ': ' + (item.valor | number)">
+                <div class="dp-col-value-top">{{ item.valor | number }}</div>
+                <div class="dp-col-track">
+                  <div class="dp-col-fill" [style.height.%]="item.ancho" [style.background]="item.color"></div>
+                </div>
+                <div class="dp-col-label">{{ item.etiqueta }}</div>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="tipoGrafica === 'informe'">
+            <div class="dp-chart-empty" *ngIf="serieGradosGrafica.length === 0">Sin datos para graficar.</div>
+            <div class="dp-report-chart" *ngIf="serieGradosGrafica.length > 0">
+              <div class="dp-report-plot">
+                <div class="dp-report-bar" *ngFor="let item of serieGradosGrafica; let i = index" [title]="item.etiqueta + ': ' + (item.valor | number)">
+                  <span class="dp-report-rank" *ngIf="i < 3">#{{ i + 1 }}</span>
+                  <span class="dp-report-value">{{ item.valor | number }}</span>
+                  <div class="dp-report-track">
+                    <div class="dp-report-fill" [style.height.%]="item.ancho"></div>
+                  </div>
+                  <span class="dp-report-label">{{ item.etiqueta }}</span>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <div class="dp-dona-wrap" *ngIf="tipoGrafica === 'dona'">
+            <div class="dp-chart-empty" *ngIf="donaGrados.length === 0">Sin datos para graficar.</div>
+            <div class="dp-dona" *ngIf="donaGrados.length > 0" [style.background]="donaGradosStyle">
+              <div class="dp-dona-center">
+                <span>Total</span>
+                <strong>{{ totalSerieGradosGrafica | number }}</strong>
+              </div>
+            </div>
+            <div class="dp-dona-legend" *ngIf="donaGrados.length > 0">
+              <div class="dp-dona-item" *ngFor="let s of donaGrados">
+                <span class="dp-dona-dot" [style.background]="s.color"></span>
+                <span class="dp-dona-text" [title]="s.etiqueta">{{ s.etiqueta }} - {{ s.porcentaje | number:'1.0-1' }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dp-chart-section">
+          <div class="dp-chart-title-row">
+            <h4>Top 10 categorias por total</h4>
+            <span class="dp-chart-note">Orden {{ ordenGrafica === 'desc' ? 'descendente' : 'ascendente' }}</span>
+          </div>
+          <ng-container *ngIf="tipoGrafica === 'barras'">
+            <div class="dp-chart-empty" *ngIf="serieCategoriasGrafica.length === 0">Sin datos para graficar.</div>
+            <div class="dp-columns" *ngIf="serieCategoriasGrafica.length > 0">
+              <div class="dp-col-item" *ngFor="let item of serieCategoriasGrafica; let i = index" [class.dp-col-top]="i < 3" [title]="item.etiqueta + ': ' + (item.valor | number)">
+                <div class="dp-col-value-top">{{ item.valor | number }}</div>
+                <div class="dp-col-track">
+                  <div class="dp-col-fill" [style.height.%]="item.ancho" [style.background]="item.color"></div>
+                </div>
+                <div class="dp-col-label" [title]="item.etiqueta">{{ item.etiqueta }}</div>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="tipoGrafica === 'informe'">
+            <div class="dp-chart-empty" *ngIf="serieCategoriasGrafica.length === 0">Sin datos para graficar.</div>
+            <div class="dp-report-chart" *ngIf="serieCategoriasGrafica.length > 0">
+              <div class="dp-report-plot">
+                <div class="dp-report-bar" *ngFor="let item of serieCategoriasGrafica; let i = index" [title]="item.etiqueta + ': ' + (item.valor | number)">
+                  <span class="dp-report-rank" *ngIf="i < 3">#{{ i + 1 }}</span>
+                  <span class="dp-report-value">{{ item.valor | number }}</span>
+                  <div class="dp-report-track">
+                    <div class="dp-report-fill" [style.height.%]="item.ancho"></div>
+                  </div>
+                  <span class="dp-report-label" [title]="item.etiqueta">{{ item.etiqueta }}</span>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <div class="dp-dona-wrap" *ngIf="tipoGrafica === 'dona'">
+            <div class="dp-chart-empty" *ngIf="donaCategorias.length === 0">Sin datos para graficar.</div>
+            <div class="dp-dona" *ngIf="donaCategorias.length > 0" [style.background]="donaCategoriasStyle">
+              <div class="dp-dona-center">
+                <span>Total</span>
+                <strong>{{ totalSerieCategoriasGrafica | number }}</strong>
+              </div>
+            </div>
+            <div class="dp-dona-legend" *ngIf="donaCategorias.length > 0">
+              <div class="dp-dona-item" *ngFor="let s of donaCategorias">
+                <span class="dp-dona-dot" [style.background]="s.color"></span>
+                <span class="dp-dona-text" [title]="s.etiqueta">{{ s.etiqueta }} - {{ s.porcentaje | number:'1.0-1' }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

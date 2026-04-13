@@ -1,0 +1,504 @@
+.contenedor{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:22px;
+  padding:28px;
+  background: linear-gradient(145deg, rgba(234, 247, 255, 0.71), rgba(214, 236, 248, 0.80));
+}
+
+.usuario-card{
+  background: rgba(255,255,255,0.95);
+  border:1px solid rgba(144, 195, 221, 0.35);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 14px 30px rgba(27, 78, 111, 0.08);
+  transition: all .22s ease;
+}
+
+.usuario-card:hover{
+  transform: translateY(-3px);
+  box-shadow: 0 18px 28px rgba(28, 86, 123, 0.15);
+}
+
+
+.usuario-card:hover{
+
+transform:translateY(-3px);
+box-shadow:0 14px 30px rgba(0,0,0,0.12);
+
+}
+
+
+.usuario-header{
+  display:flex;
+  gap:16px;
+  align-items:center;
+}
+
+.foto{
+  width:88px;
+  height:88px;
+  border-radius:50%;
+  object-fit:cover;
+  border:3px solid rgba(65, 140, 182, 0.45);
+  box-shadow: 0 3px 16px rgba(45, 98, 125, 0.18);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.foto:hover {
+  transform: scale(1.03);
+}
+
+
+.datos h3{
+  margin:0;
+  font-size:20px;
+  font-weight:700;
+  color: #124564;
+}
+
+.meta{
+  display:flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+  color:#2f6f92;
+  margin-top: 8px;
+}
+
+.meta span {
+  min-width: 120px;
+  color: #2b526f;
+}
+
+
+.acciones{
+  margin-top:16px;
+  display:flex;
+  gap:10px;
+  flex-wrap: wrap;
+}
+
+.btn-permisos,
+.btn-editar,
+.btn-eliminar,
+.btn-cerrar {
+  border:none;
+  padding:8px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:600;
+  transition: all 0.18s ease;
+}
+
+.btn-permisos{
+  background: linear-gradient(135deg, #4997c6, #52b6de);
+  color: #ffffff;
+}
+
+.btn-permisos:hover{
+  background: linear-gradient(135deg, #4177a4, #3a97bd);
+}
+
+.btn-editar{
+  background: rgba(118, 186, 227, 0.35);
+  color: #0e4f73;
+}
+
+.btn-editar:hover{
+  background: rgba(102, 165, 201, 0.5);
+}
+
+.btn-eliminar{
+  background: rgba(211, 81, 81, 0.15);
+  color: #9d2b2b;
+}
+
+.btn-eliminar:hover{
+  background: rgba(217, 63, 63, 0.35);
+  color: #fff;
+}
+
+.btn-permisos:hover{
+
+background:#4338ca;
+
+}
+
+
+.btn-editar{
+
+background:#f1f1f1;
+border:none;
+padding:8px 14px;
+border-radius:8px;
+cursor:pointer;
+font-size:13px;
+
+}
+
+.btn-editar:hover{
+
+background:#e4e4e4;
+
+}
+
+
+.permisos{
+
+margin-top:15px;
+animation:fade .25s ease;
+
+}
+
+
+.permisos table{
+
+width:100%;
+border-collapse:collapse;
+
+}
+
+.permisos th{
+
+background:#2c3e50;
+color:white;
+font-size:12px;
+padding:6px;
+
+}
+
+.permisos td{
+
+border:1px solid #ddd;
+padding:6px;
+font-size:12px;
+text-align:center;
+
+}
+
+
+@keyframes fade{
+
+from{opacity:0; transform:translateY(-5px);}
+to{opacity:1; transform:translateY(0);}
+
+}
+/* ========================= */
+/* FONDO MODAL */
+/* ========================= */
+
+.modal-fondo{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:rgba(15, 25, 40, 0.56);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:1000;
+}
+
+.modal-permisos{
+  background: rgba(255, 255, 255, 0.95);
+  padding: 25px;
+  border-radius: 14px;
+  width: 700px;
+  max-width: 93%;
+  border: 1px solid rgba(117, 184, 219, 0.42);
+  box-shadow: 0 20px 40px rgba(18, 67, 97, 0.17);
+  animation: aparecer .22s ease;
+}
+
+.modal-permisos h2{
+  margin-top:0;
+  margin-bottom:16px;
+  color: #0f4e78;
+}
+
+.modal-permisos table{
+  width:100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.modal-permisos th{
+  background: rgba(96, 148, 179, 0.94);
+  color:#f2f9ff;
+  padding: 8px;
+  font-weight:700;
+}
+
+.modal-permisos td{
+  border: 1px solid rgba(166, 204, 227, 0.45);
+  padding: 8px;
+  text-align:center;
+  font-size: 0.9rem;
+}
+
+
+/* ========================= */
+/* CONTENIDO MODAL */
+/* ========================= */
+
+.modal-permisos{
+
+background:white;
+padding:25px;
+border-radius:12px;
+width:650px;
+max-width:90%;
+box-shadow:0 15px 40px rgba(0,0,0,0.3);
+animation:aparecer .25s ease;
+
+}
+
+.modal-permisos h2{
+
+margin-top:0;
+margin-bottom:15px;
+
+}
+
+
+/* ========================= */
+/* TABLA */
+/* ========================= */
+
+.modal-permisos table{
+
+width:100%;
+border-collapse:collapse;
+
+}
+
+.modal-permisos th{
+
+background:#2c3e50;
+color:white;
+padding:7px;
+font-size:13px;
+
+}
+
+.modal-permisos td{
+
+border:1px solid #ddd;
+padding:6px;
+text-align:center;
+font-size:12px;
+
+}
+
+
+/* ========================= */
+/* BOTON */
+/* ========================= */
+
+.btn-cerrar{
+
+margin-top:15px;
+background:#4f46e5;
+color:white;
+border:none;
+padding:8px 14px;
+border-radius:8px;
+cursor:pointer;
+
+}
+
+.btn-cerrar:hover{
+
+background:#4338ca;
+
+}
+
+
+/* ========================= */
+/* ANIMACION */
+/* ========================= */
+
+@keyframes aparecer{
+
+from{
+opacity:0;
+transform:scale(.9);
+}
+
+to{
+opacity:1;
+transform:scale(1);
+}
+
+}
+.modal-foto{
+
+background:white;
+padding:25px;
+border-radius:12px;
+display:flex;
+flex-direction:column;
+align-items:center;
+gap:15px;
+box-shadow:0 15px 40px rgba(0,0,0,0.3);
+animation:aparecer .25s ease;
+
+}
+
+.foto-grande{
+
+max-width:400px;
+max-height:400px;
+border-radius:10px;
+object-fit:cover;
+
+}
+
+.foto{
+
+cursor:pointer;
+
+}
+/* ========================= */
+/* VISOR FOTO FULLSCREEN */
+/* ========================= */
+
+.visor-foto-fondo{
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(10, 22, 38, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  animation: fadeIn .25s ease;
+}
+
+.visor-foto-contenedor {
+  position: relative;
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
+}
+
+.visor-foto {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+  transition: transform .15s ease;
+}
+
+.visor-cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #ff4a4a;
+  color: white;
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2100;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.visor-cerrar:hover {
+  background: #ff0505;
+  transform: scale(1.07);
+}
+
+.visor-foto-contenedor{
+
+position:relative;
+
+}
+
+.visor-foto{
+
+max-width:90vw;
+max-height:90vh;
+
+border-radius:10px;
+
+transition:transform .15s ease;
+
+cursor:zoom-in;
+
+}
+
+.visor-cerrar{
+
+position:fixed;
+
+top:80px;
+right:70px;
+
+background:#ff3b3b;
+color:white;
+
+border:none;
+width:40px;
+height:40px;
+
+border-radius:50%;
+
+cursor:pointer;
+font-size:20px;
+
+display:flex;
+align-items:center;
+justify-content:center;
+
+z-index:2100;
+
+transition:0.2s;
+
+}
+
+.visor-cerrar:hover{
+
+background:#ff0000;
+transform:scale(1.1);
+
+}
+.visor-foto{
+
+cursor:zoom-in;
+
+}
+/* animacion */
+
+@keyframes fadeIn{
+
+from{opacity:0}
+to{opacity:1}
+
+}
+.btn-eliminar{
+background:#b92c2c;
+color:white;
+border:none;
+padding:8px 14px;
+border-radius:6px;
+cursor:pointer;
+}
+
+.btn-eliminar:hover{
+background:#ff3b3b;
+}
