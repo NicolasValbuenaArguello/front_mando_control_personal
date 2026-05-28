@@ -45,6 +45,8 @@ export class CargueArmamentoComponent implements OnDestroy {
   asignacionData: any[] = [];
   asignacionColumns: string[] = [];
   asignacionFile: File | null = null;
+  asignacionUploading = false;
+  asignacionUploadProgress = 0;
   cargandoRegistros = false;
   errorRegistros = '';
   registrosArmamento: RegistroArmamento[] = [];
@@ -201,9 +203,7 @@ export class CargueArmamentoComponent implements OnDestroy {
         this.isUploading = false;
         this.uploadProgress = 0;
         this.uploadSub = null;
-        const apiMessage = error.status === 401
-          ? 'No autorizado (401). Valide token vigente y permisos del usuario.'
-          : error?.error?.message || error?.error?.detail || 'No se pudieron guardar los datos. Verifique la conexion al servidor.';
+        const apiMessage = this.getApiErrorMessage(error, 'No se pudieron guardar los datos. Verifique la conexion al servidor.');
         this.message = `Error: ${apiMessage}`;
         this.showToastMessage('Error durante la carga del archivo.', 'error');
       }
@@ -258,6 +258,7 @@ export class CargueArmamentoComponent implements OnDestroy {
   }
 
   abrirAsignacionPersonal(): void {
+    this.message = '';
     this.showAsignacionModal = true;
   }
 
@@ -335,6 +336,78 @@ export class CargueArmamentoComponent implements OnDestroy {
     reader.readAsBinaryString(file);
   }
 
+  uploadAsignacionFile(): void {
+    if (!this.puedeCrearArmamento) {
+      this.message = 'No tiene permiso para crear registros en este modulo.';
+      return;
+    }
+
+    if (!this.asignacionFile) {
+      this.message = 'No hay archivo de asignacion para enviar.';
+      return;
+    }
+
+    if (!this.fecha_informacion) {
+      this.message = 'Seleccione la fecha de informacion antes de subir el archivo.';
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    if (!token) {
+      this.message = 'Sesion expirada o no autenticada. Inicie sesion nuevamente.';
+      this.showToastMessage('No hay token de autenticacion disponible.', 'error');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('archivo', this.asignacionFile, this.asignacionFile.name);
+    formData.append('fecha_informacion', this.fecha_informacion);
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    this.asignacionUploading = true;
+    this.asignacionUploadProgress = 0;
+    this.message = 'Enviando archivo de asignacion de personal...';
+
+    this.http.post(`${API_BASE}/api/armamento/asignado/guardar`, formData, {
+      headers,
+      reportProgress: true,
+      observe: 'events'
+    }).subscribe({
+      next: (event) => {
+        if (event.type === HttpEventType.UploadProgress) {
+          const total = event.total ?? 0;
+          this.asignacionUploadProgress = total > 0 ? Math.round((event.loaded / total) * 100) : 0;
+          return;
+        }
+
+        if (event.type === HttpEventType.Response) {
+          const body = event.body as { mensaje?: string; total?: number } | null;
+          const total = body?.total ?? this.asignacionData.length;
+
+          this.asignacionUploading = false;
+          this.asignacionUploadProgress = 100;
+          this.message = body?.mensaje || `${total} registros de asignacion guardados con exito.`;
+          this.showToastMessage('Carga de asignacion finalizada correctamente.', 'success');
+          this.cerrarAsignacionPersonal();
+
+          setTimeout(() => {
+            this.asignacionUploadProgress = 0;
+          }, 1200);
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        this.asignacionUploading = false;
+        this.asignacionUploadProgress = 0;
+        const apiMessage = this.getApiErrorMessage(error, 'No se pudieron guardar los datos de asignacion. Verifique la conexion al servidor.');
+        this.message = `Error: ${apiMessage}`;
+        this.showToastMessage('Error durante la carga de asignacion.', 'error');
+      }
+    });
+  }
+
   ngOnDestroy(): void {
     if (this.uploadSub) {
       this.uploadSub.unsubscribe();
@@ -368,5 +441,36 @@ export class CargueArmamentoComponent implements OnDestroy {
       this.showToast = false;
       this.toastTimer = null;
     }, 3000);
+  }
+
+  private getApiErrorMessage(error: HttpErrorResponse, fallback: string): string {
+    if (error.status === 401) {
+      return 'No autorizado (401). Valide token vigente y permisos del usuario.';
+    }
+
+    const detail = error?.error?.detail;
+    const message = error?.error?.message;
+
+    if (typeof detail === 'string' && detail.trim()) {
+      return detail;
+    }
+
+    if (typeof message === 'string' && message.trim()) {
+      return message;
+    }
+
+    if (detail && typeof detail === 'object') {
+      const mensaje = typeof detail.mensaje === 'string' ? detail.mensaje : 'Error validando el archivo.';
+      const series = Array.isArray(detail.series_no_encontradas) && detail.series_no_encontradas.length
+        ? ` Series no encontradas: ${detail.series_no_encontradas.join(', ')}.`
+        : '';
+      const ccs = Array.isArray(detail.cc_no_encontradas) && detail.cc_no_encontradas.length
+        ? ` CC no encontradas: ${detail.cc_no_encontradas.join(', ')}.`
+        : '';
+
+      return `${mensaje}${series}${ccs}`.trim();
+    }
+
+    return fallback;
   }
 }

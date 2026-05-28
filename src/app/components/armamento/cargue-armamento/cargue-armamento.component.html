@@ -199,6 +199,17 @@
       </div>
 
       <div class="modal-body">
+        <div class="modal-date-row">
+          <label class="date-field" for="fecha_informacion_asignacion_modal">
+            <span>Fecha de informacion</span>
+            <input
+              id="fecha_informacion_asignacion_modal"
+              name="fecha_informacion_asignacion"
+              type="date"
+              [(ngModel)]="fecha_informacion" />
+          </label>
+        </div>
+
         <div
           class="drop-zone"
           [class.dragging]="asignacionDragging"
@@ -220,6 +231,16 @@
           <span class="stat-badge">{{ asignacionColumns.length }} columnas</span>
         </div>
 
+        <div class="progress-block" *ngIf="showAsignacionModal && (asignacionUploading || asignacionUploadProgress > 0)">
+          <div class="progress-head">
+            <span>Progreso de carga</span>
+            <strong>{{ asignacionUploadProgress }}%</strong>
+          </div>
+          <div class="progress-track" role="progressbar" [attr.aria-valuenow]="asignacionUploadProgress" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" [style.width.%]="asignacionUploadProgress"></div>
+          </div>
+        </div>
+
         <div class="table-container" *ngIf="asignacionData.length > 0">
           <table>
             <thead>
@@ -239,6 +260,13 @@
 
       <div class="modal-footer">
         <button type="button" class="btn-secondary" (click)="cerrarAsignacionPersonal()">Cerrar</button>
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="uploadAsignacionFile()"
+          [disabled]="!puedeCrearArmamento || !asignacionFile || !fecha_informacion || asignacionUploading">
+          {{ asignacionUploading ? 'Subiendo...' : 'Confirmar y subir' }}
+        </button>
       </div>
     </div>
   </div>

@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -73,6 +73,7 @@ interface DonaSegmento {
 })
 export class DashboardArmamentoComponent implements OnInit {
   private readonly API = 'http://localhost:8003/api/personal/estadisticas_armamento';
+  private readonly API_PARTE_ARMAMENTO_PDF = 'http://localhost:8003/api/armamento/descargar-pdf';
   private readonly PALETA = [
     '#7d0000', '#9c0000', '#b42323', '#c44a4a',
     '#d97706', '#0f766e', '#0369a1', '#4338ca'
@@ -305,47 +306,62 @@ export class DashboardArmamentoComponent implements OnInit {
   }
 
   descargarParteArmamento(): void {
+    if (!this.filtroFecha) {
+      this.error = 'Debe seleccionar una fecha para generar el parte de armamento.';
+      this.avisoFiltro = 'Seleccione una fecha para descargar el PDF.';
+      return;
+    }
+
     this.descargandoParte = true;
     this.error = '';
+    this.avisoFiltro = 'Generando parte de armamento en PDF...';
 
-    const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-    const fechaTexto = this.filtroFecha || this.getTodayIso();
-    const filtros = [
-      `Division: ${this.filtroDivision || 'Todas'}`,
-      `Brigada: ${this.filtroBrigada || 'Todas'}`,
-      `Batallon: ${this.filtroBatallon || 'Todos'}`,
-      `Compania: ${this.filtroCompania || 'Todas'}`
-    ].join(' | ');
+    let params = new HttpParams()
+      .set('filtroFecha', this.filtroFecha)
+      .set('fecha', this.filtroFecha);
 
-    doc.setFontSize(16);
-    doc.text('Parte de Armamento', 36, 36);
-    doc.setFontSize(11);
-    doc.text(`Fecha: ${fechaTexto}`, 36, 56);
-    doc.text(filtros, 36, 72);
+    if (this.filtroDivision.trim()) {
+      params = params.set('division', this.filtroDivision.trim());
+    }
+    if (this.filtroBrigada.trim()) {
+      params = params.set('brigada', this.filtroBrigada.trim());
+    }
+    if (this.filtroBatallon.trim()) {
+      params = params.set('batallon', this.filtroBatallon.trim());
+    }
+    if (this.filtroCompania.trim()) {
+      params = params.set('compania', this.filtroCompania.trim());
+    }
 
-    autoTable(doc, {
-      startY: 90,
-      head: [['Indicador', 'Valor']],
-      body: [
-        ['Total registros', this.resumen.total_registros.toLocaleString('es-CO')],
-        ['Total municion', this.resumen.total_municion.toLocaleString('es-CO')],
-        ['Total provedores', this.resumen.total_provedores.toLocaleString('es-CO')]
-      ],
-      styles: { fontSize: 10 },
-      headStyles: { fillColor: [125, 0, 0] }
+    const headers = new HttpHeaders({
+      Accept: 'application/pdf'
     });
 
-    const rows = this.construirListadoDesdeEstadisticas().map((row) => [row.tipo, row.categoria, row.total.toLocaleString('es-CO')]);
-    autoTable(doc, {
-      startY: (doc as any).lastAutoTable.finalY + 16,
-      head: [['Tipo', 'Categoria', 'Total']],
-      body: rows,
-      styles: { fontSize: 9 },
-      headStyles: { fillColor: [156, 0, 0] }
-    });
+    this.http.get(this.API_PARTE_ARMAMENTO_PDF, {
+      params,
+      headers,
+      observe: 'response',
+      responseType: 'blob'
+    }).subscribe({
+      next: (response) => {
+        const blob = response.body;
+        if (!blob) {
+          this.error = 'No se recibio el archivo del parte de armamento.';
+        } else {
+          const filename = this.extraerNombreArchivo(response.headers.get('content-disposition'))
+            || `parte-armamento-${this.filtroFecha}.pdf`;
+          this.guardarBlob(blob, filename);
+        }
 
-    doc.save(`parte-armamento-${fechaTexto}.pdf`);
-    this.descargandoParte = false;
+        this.descargandoParte = false;
+        this.avisoFiltro = '';
+      },
+      error: async (error: HttpErrorResponse) => {
+        this.descargandoParte = false;
+        this.avisoFiltro = '';
+        this.error = await this.obtenerMensajeErrorDescarga(error);
+      }
+    });
   }
 
   descargarGraficaPdf(): void {
@@ -466,5 +482,52 @@ export class DashboardArmamentoComponent implements OnInit {
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private extraerNombreArchivo(contentDisposition: string | null): string {
+    if (!contentDisposition) {
+      return '';
+    }
+
+    const matchUtf = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+    if (matchUtf?.[1]) {
+      return decodeURIComponent(matchUtf[1]);
+    }
+
+    const matchBasic = contentDisposition.match(/filename="?([^";]+)"?/i);
+    return matchBasic?.[1] ?? '';
+  }
+
+  private guardarBlob(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    setTimeout(() => URL.revokeObjectURL(url), 300);
+  }
+
+  private async obtenerMensajeErrorDescarga(error: HttpErrorResponse): Promise<string> {
+    if (error.error instanceof Blob) {
+      try {
+        const text = await error.error.text();
+        if (!text) {
+          return 'No se pudo descargar el parte de armamento.';
+        }
+
+        try {
+          const parsed = JSON.parse(text);
+          return parsed?.detail || parsed?.message || text;
+        } catch {
+          return text;
+        }
+      } catch {
+        return 'No se pudo descargar el parte de armamento.';
+      }
+    }
+
+    return error?.error?.detail || error?.error?.message || 'No se pudo descargar el parte de armamento.';
   }
 }
